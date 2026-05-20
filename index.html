@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>NexusDrive BLE</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  
+  <style>
+    /* CSS Variables & Core System */
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: rgba(15, 23, 42, 0.65);
+      --border-glow: rgba(56, 189, 248, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      /* Neon Accents */
+      --neon-cyan: #38bdf8;
+      --neon-cyan-glow: rgba(56, 189, 248, 0.5);
+      --neon-pink: #f43f5e;
+      --neon-pink-glow: rgba(244, 63, 94, 0.5);
+      --neon-green: #10b981;
+      --neon-green-glow: rgba(16, 185, 129, 0.5);
+      
+      --font-display: 'Outfit', -apple-system, sans-serif;
+      --font-body: 'Inter', -apple-system, sans-serif;
+      --transition-standard: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(244, 63, 94, 0.06) 0%, transparent 45%);
+      background-attachment: fixed;
+      font-family: var(--font-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      overflow-x: hidden;
+    }
+
+    /* Outer Wrapper */
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      padding-bottom: 2rem;
+    }
+
+    /* Glassmorphism Panel Template */
+    .glass-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 24px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      transition: var(--transition-standard);
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Header Styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      filter: drop-shadow(0 0 8px var(--neon-cyan-glow));
+    }
+
+    .logo-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      background: linear-gradient(135deg, #fff 30%, var(--neon-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: -2px;
+    }
+
+    /* Connection Card */
+    .connection-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.4rem 0.8rem;
+      border-radius: 50px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--neon-pink);
+      box-shadow: 0 0 10px var(--neon-pink-glow);
+      transition: var(--transition-standard);
+    }
+
+    .status-dot.connected {
+      background-color: var(--neon-green);
+      box-shadow: 0 0 10px var(--neon-green-glow);
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: var(--text-main);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      padding: 0.9rem 1.5rem;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.75rem;
+      transition: var(--transition-standard);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary.paired {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: var(--neon-green);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.05);
+    }
+
+    .btn-primary.paired:hover {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-primary.unpaired {
+      background: linear-gradient(135deg, var(--neon-cyan) 0%, #0284c7 100%);
+      color: #0f172a;
+      border: none;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-primary.unpaired:hover {
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
+      transform: translateY(-1px);
+    }
+
+    /* Core Motor Control Deck */
+    .control-deck {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      position: relative;
+    }
+
+    /* Circular Speed Display Layout */
+    .dial-wrapper {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    /* Circular SVG Gauge */
+    .speed-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .speed-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.04);
+      stroke-width: 14;
+    }
+
+    .speed-fill {
+      fill: none;
+      stroke: var(--neon-cyan);
+      stroke-width: 14;
+      stroke-linecap: round;
+      stroke-dasharray: 628; /* Approx 2 * pi * 100 */
+      stroke-dashoffset: 628; 
+      transition: stroke-dashoffset 0.1s ease-out, stroke 0.3s ease;
+      filter: drop-shadow(0 0 8px var(--neon-cyan-glow));
+    }
+
+    .dial-content {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .speed-value {
+      font-family: var(--font-display);
+      font-size: 3.75rem;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: baseline;
+    }
+
+    .speed-unit {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-left: 1px;
+    }
+
+    .speed-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      font-weight: 600;
+    }
+
+    /* Speed Slider Controls */
+    .slider-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .premium-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      outline: none;
+      cursor: pointer;
+      transition: var(--transition-standard);
+    }
+
+    .premium-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 10px;
+    }
+
+    .premium-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--text-main);
+      border: 3px solid var(--neon-cyan);
+      box-shadow: 0 0 15px var(--neon-cyan-glow);
+      cursor: pointer;
+      margin-top: -8px; /* Alignment for track */
+      transition: transform 0.1s ease, background-color 0.2s;
+    }
+
+    .premium-slider::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+      background-color: var(--neon-cyan);
+    }
+
+    /* Direction Controller Toggle */
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      gap: 1rem;
+    }
+
+    .direction-btn {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 1rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+      transition: var(--transition-standard);
+    }
+
+    .direction-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+      transition: transform 0.2s ease;
+    }
+
+    .direction-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Active Direction Colors */
+    .direction-btn.active.forward {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.1);
+    }
+
+    .direction-btn.active.forward svg {
+      transform: translateY(-2px);
+      filter: drop-shadow(0 0 5px var(--neon-cyan-glow));
+    }
+
+    .direction-btn.active.reverse {
+      background: rgba(244, 63, 94, 0.08);
+      border-color: var(--neon-pink);
+      color: var(--neon-pink);
+      box-shadow: 0 0 15px rgba(244, 63, 94, 0.1);
+    }
+
+    .direction-btn.active.reverse svg {
+      transform: translateY(2px);
+      filter: drop-shadow(0 0 5px var(--neon-pink-glow));
+    }
+
+    /* Emergency Brake Toggle System */
+    .brake-btn {
+      width: 100%;
+      background: rgba(244, 63, 94, 0.05);
+      border: 2px solid rgba(244, 63, 94, 0.25);
+      border-radius: 20px;
+      padding: 1.1rem;
+      color: var(--neon-pink);
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.75rem;
+      transition: var(--transition-standard);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .brake-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+    }
+
+    .brake-btn.active {
+      background: var(--neon-pink);
+      color: #0f172a;
+      border-color: var(--neon-pink);
+      box-shadow: 0 0 25px var(--neon-pink-glow);
+      animation: pulseBrake 1.5s infinite;
+    }
+
+    @keyframes pulseBrake {
+      0% { box-shadow: 0 0 15px var(--neon-pink-glow); }
+      50% { box-shadow: 0 0 30px rgba(244, 63, 94, 0.8); }
+      100% { box-shadow: 0 0 15px var(--neon-pink-glow); }
+    }
+
+    /* Lock overlay when brake is active */
+    .deck-lock {
+      opacity: 0.4;
+      pointer-events: none;
+      filter: grayscale(0.5);
+    }
+
+    /* Console Terminal Panel */
+    .console-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .console-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .console-title {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .btn-clear {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      transition: var(--transition-standard);
+    }
+
+    .btn-clear:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .console-terminal {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      height: 110px;
+      padding: 0.75rem;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.75rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      scroll-behavior: smooth;
+    }
+
+    .log-line {
+      display: flex;
+      gap: 0.5rem;
+      line-height: 1.3;
+    }
+
+    .log-time {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .log-text {
+      word-break: break-all;
+    }
+
+    .log-text.info { color: var(--neon-cyan); }
+    .log-text.success { color: var(--neon-green); }
+    .log-text.warn { color: var(--neon-pink); }
+    .log-text.system { color: #e2e8f0; }
+
+    /* Telemetry Diagnostics Grid */
+    .diagnostics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .diag-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .diag-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .diag-value {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Offline Alert Banner */
+    .offline-indicator {
+      display: none;
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.2);
+      border-radius: 12px;
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--neon-pink);
+      text-align: center;
+      margin-bottom: 0.5rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- PWA Offline Notice Banner -->
+    <div id="offlineNotice" class="offline-indicator">
+      Network offline. Running local standalone cache.
+    </div>
+
+    <!-- Header Panel -->
+    <header>
+      <div class="logo-section">
+        <!-- Embedded SVG icon to keep file clean/self-contained -->
+        <svg class="logo-icon" viewBox="0 0 512 512" width="42" height="42">
+          <use href="icon.svg#bgGrad" opacity="0"/>
+          <circle cx="256" cy="256" r="180" fill="none" stroke="#38bdf8" stroke-width="12" opacity="0.3" />
+          <circle cx="256" cy="256" r="180" fill="none" stroke="#38bdf8" stroke-width="6" stroke-dasharray="8 6" />
+          <path d="M 128 384 A 180 180 0 1 1 384 384" fill="none" stroke="#f43f5e" stroke-width="12" stroke-linecap="round" />
+          <g transform="translate(186, 176)">
+            <circle cx="70" cy="80" r="45" fill="none" stroke="#38bdf8" stroke-width="12" />
+            <path d="M 75 35 L 45 85 L 68 85 L 60 125 L 95 72 L 72 72 Z" fill="#f43f5e" />
+          </g>
+        </svg>
+        <div class="logo-text">
+          <h1>NEXUSDRIVE</h1>
+          <p>BLE Controller</p>
+        </div>
+      </div>
+      
+      <div class="status-badge">
+        <div id="statusDot" class="status-dot"></div>
+        <span id="statusLabel">Offline</span>
+      </div>
+    </header>
+
+    <!-- Bluetooth Connection Card -->
+    <section class="glass-panel connection-panel">
+      <div class="status-row">
+        <div>
+          <h2 style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 700;">ESP32 Controller Pair</h2>
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Use secure BLE to link with the drive.</p>
+        </div>
+      </div>
+      <button id="btnConnect" class="btn-primary unpaired">
+        <svg style="width: 20px; height: 20px; fill: currentColor;" viewBox="0 0 24 24">
+          <path d="M7 17h2v-2H7v2zm8-8h2V7h-2v2zm-4 4h2v-2h-2v2zm-4 0h2v-2H7v2zm8 4h2v-2h-2v2zm-4 0h2v-2h-2v2zM5 3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2H5zm14 16H5V5h14v14z"/>
+        </svg>
+        <span>Connect Controller</span>
+      </button>
+    </section>
+
+    <!-- Main Motor Control Dashboard -->
+    <section class="glass-panel control-deck">
+      
+      <!-- Speed Gauge Arc Dial -->
+      <div class="dial-wrapper">
+        <svg class="speed-svg" viewBox="0 0 220 220">
+          <circle class="speed-track" cx="110" cy="110" r="100"></circle>
+          <circle id="speedRing" class="speed-fill" cx="110" cy="110" r="100"></circle>
+        </svg>
+        <div class="dial-content">
+          <div id="txtSpeedDisplay" class="speed-value">
+            0<span class="speed-unit">%</span>
+          </div>
+          <div class="speed-label">Throttle</div>
+        </div>
+      </div>
+
+      <!-- Control Group (Slider + Directions) locked together for safety if brake is on -->
+      <div id="interactiveGroup" style="width: 100%; display: flex; flex-direction: column; gap: 1.75rem;" class="deck-lock">
+        
+        <!-- Speed Slider Control -->
+        <div class="slider-container">
+          <div class="slider-labels">
+            <span>OFF</span>
+            <span>HALF POWER</span>
+            <span>MAX PWM</span>
+          </div>
+          <input type="range" id="rngSpeed" class="premium-slider" min="0" max="255" value="0">
+        </div>
+
+        <!-- Direction Forward/Reverse Selection -->
+        <div class="control-row">
+          <!-- Forward Button -->
+          <button id="btnDirFwd" class="direction-btn active forward" data-dir="0">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 4l-8 8h5v8h6v-8h5z"/>
+            </svg>
+            <span>Forward</span>
+          </button>
+          
+          <!-- Reverse Button -->
+          <button id="btnDirRev" class="direction-btn reverse" data-dir="1">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 20l8-8h-5V4H9v8H4z"/>
+            </svg>
+            <span>Reverse</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Emergency Brake Button -->
+      <button id="btnBrake" class="brake-btn active">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <circle cx="12" cy="12" r="4" />
+        </svg>
+        <span>Active Brake</span>
+      </button>
+
+    </section>
+
+    <!-- Diagnostics Panel -->
+    <section class="glass-panel diagnostics-grid">
+      <div class="diag-item">
+        <span class="diag-label">Motor Status</span>
+        <span id="txtDiagMotor" class="diag-value" style="color: var(--neon-pink);">Braked</span>
+      </div>
+      <div class="diag-item">
+        <span class="diag-label">BLE Signals</span>
+        <span id="txtDiagSignal" class="diag-value">N/A</span>
+      </div>
+    </section>
+
+    <!-- Debug Log Terminal Panel -->
+    <section class="glass-panel console-panel">
+      <div class="console-header">
+        <span class="console-title">NexusDrive Console</span>
+        <button id="btnClearLogs" class="btn-clear">Clear Logs</button>
+      </div>
+      <div id="terminal" class="console-terminal">
+        <!-- Filled programmatically -->
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Bluetooth BLE Constants matching ESP32
+    const SERVICE_UUID        = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CHAR_SPEED_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+    const CHAR_DIR_UUID      = "cba1e485-a75d-4f3b-8541-d326f6d4d123";
+    const CHAR_BRAKE_UUID    = "d326f6d4-a75d-4f3b-8541-beb5483e36e1";
+    const CHAR_TELEMETRY_UUID= "e326f6d4-a75d-4f3b-8541-beb5483e36e2";
+
+    // Application State
+    let bleDevice = null;
+    let bleServer = null;
+    let bleService = null;
+    
+    // Characteristic references
+    let charSpeed = null;
+    let charDir = null;
+    let charBrake = null;
+    let charTelemetry = null;
+
+    // UI Controller Variables
+    let currentSpeed = 0; // 0 to 255
+    let currentDirection = 0; // 0 = Fwd, 1 = Rev
+    let isBrakeActive = true; // Brake starts active for safety!
+
+    // DOM Element selections
+    const btnConnect = document.getElementById("btnConnect");
+    const statusDot = document.getElementById("statusDot");
+    const statusLabel = document.getElementById("statusLabel");
+    
+    const speedRing = document.getElementById("speedRing");
+    const txtSpeedDisplay = document.getElementById("txtSpeedDisplay");
+    const rngSpeed = document.getElementById("rngSpeed");
+    
+    const btnDirFwd = document.getElementById("btnDirFwd");
+    const btnDirRev = document.getElementById("btnDirRev");
+    const btnBrake = document.getElementById("btnBrake");
+    
+    const interactiveGroup = document.getElementById("interactiveGroup");
+    const txtDiagMotor = document.getElementById("txtDiagMotor");
+    const txtDiagSignal = document.getElementById("txtDiagSignal");
+    
+    const terminal = document.getElementById("terminal");
+    const btnClearLogs = document.getElementById("btnClearLogs");
+    const offlineNotice = document.getElementById("offlineNotice");
+
+    // Initialize application logic
+    window.addEventListener("DOMContentLoaded", () => {
+      // 1. Initial State UI sync
+      syncUI();
+      
+      // 2. Wire user actions
+      btnConnect.addEventListener("click", toggleConnection);
+      rngSpeed.addEventListener("input", onSpeedSliderChange);
+      rngSpeed.addEventListener("change", sendSpeedToDevice);
+      
+      btnDirFwd.addEventListener("click", () => setDirection(0));
+      btnDirRev.addEventListener("click", () => setDirection(1));
+      btnBrake.addEventListener("click", toggleBrake);
+      
+      btnClearLogs.addEventListener("click", () => {
+        terminal.innerHTML = "";
+        writeLog("Terminal logs cleared.", "system");
+      });
+
+      // 3. Register Offline Service Worker
+      registerServiceWorker();
+
+      // 4. Handle offline connection banners
+      window.addEventListener("online", () => offlineNotice.style.display = "none");
+      window.addEventListener("offline", () => offlineNotice.style.display = "block");
+      if (!navigator.onLine) {
+        offlineNotice.style.display = "block";
+      }
+
+      writeLog("System loaded. Ready for pairing.", "system");
+    });
+
+    // Logging Console Helper
+    function writeLog(message, type = "info") {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(" ")[0];
+      
+      const line = document.createElement("div");
+      line.className = "log-line";
+      
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "log-time";
+      timeSpan.textContent = `[${timeStr}]`;
+      
+      const textSpan = document.createElement("span");
+      textSpan.className = `log-text ${type}`;
+      textSpan.textContent = message;
+      
+      line.appendChild(timeSpan);
+      line.appendChild(textSpan);
+      terminal.appendChild(line);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // PWA Service Worker Hook
+    function registerServiceWorker() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js")
+          .then((registration) => {
+            console.log("PWA Service Worker registered:", registration.scope);
+            writeLog("Offline support active (PWA Cache).", "success");
+          })
+          .catch((error) => {
+            console.error("PWA Service Worker registration failed:", error);
+          });
+      }
+    }
+
+    // Feel Native Haptic Click feedback pulses
+    function triggerHaptic(duration = 15) {
+      if ("vibrate" in navigator) {
+        navigator.vibrate(duration);
+      }
+    }
+
+    // Sync HTML Elements to current variables
+    function syncUI() {
+      // Draw Circular Speed Ring (Circumference = 628, starts rotated -90deg)
+      // Percentage 0 to 100 maps to dashoffset 628 to 0. (Actually arc is partial if we want, but full circle fits beautifully)
+      const percent = Math.round((currentSpeed / 255) * 100);
+      const strokeOffset = 628 - (percent / 100) * 628;
+      speedRing.style.strokeDashoffset = strokeOffset;
+      
+      // Speed Gauge numerical value text
+      txtSpeedDisplay.innerHTML = `${percent}<span class="speed-unit">%</span>`;
+
+      // Slider sync
+      rngSpeed.value = currentSpeed;
+
+      // Enable/Disable Control Desk if emergency brake is active (Safety First!)
+      if (isBrakeActive) {
+        interactiveGroup.classList.add("deck-lock");
+        btnBrake.classList.add("active");
+        btnBrake.querySelector("span").textContent = "Active Brake";
+        txtDiagMotor.textContent = "Braked";
+        txtDiagMotor.style.color = "var(--neon-pink)";
+        
+        // Gauge Glow shifts to warning pink when braking
+        speedRing.style.stroke = "var(--neon-pink)";
+        speedRing.style.filter = "drop-shadow(0 0 8px var(--neon-pink-glow))";
+      } else {
+        interactiveGroup.classList.remove("deck-lock");
+        btnBrake.classList.remove("active");
+        btnBrake.querySelector("span").textContent = "Release Brake";
+        
+        if (currentSpeed > 0) {
+          txtDiagMotor.textContent = currentDirection === 0 ? "Driving Fwd" : "Driving Rev";
+          txtDiagMotor.style.color = "var(--neon-green)";
+        } else {
+          txtDiagMotor.textContent = "Neutral / Idle";
+          txtDiagMotor.style.color = "var(--text-muted)";
+        }
+        
+        // Gauge Glow stays neon cyan under power
+        speedRing.style.stroke = "var(--neon-cyan)";
+        speedRing.style.filter = "drop-shadow(0 0 8px var(--neon-cyan-glow))";
+      }
+
+      // Direction selections
+      if (currentDirection === 0) {
+        btnDirFwd.classList.add("active");
+        btnDirRev.classList.remove("active");
+      } else {
+        btnDirFwd.classList.remove("active");
+        btnDirRev.classList.add("active");
+      }
+    }
+
+    // Toggle Connection Handler
+    async function toggleConnection() {
+      triggerHaptic(25);
+      
+      if (bleDevice && bleDevice.gatt.connected) {
+        writeLog("Disconnecting controller...", "info");
+        bleDevice.gatt.disconnect();
+      } else {
+        try {
+          writeLog("Requesting BLE devices...", "info");
+          
+          // Request device filtering by prefix name for clean pairing UX
+          bleDevice = await navigator.bluetooth.requestDevice({
+            filters: [
+              { namePrefix: "NexusDrive" }
+            ],
+            optionalServices: [SERVICE_UUID]
+          });
+
+          writeLog(`Selected: ${bleDevice.name}. Connecting...`, "info");
+          bleDevice.addEventListener("gattserverdisconnected", onDeviceDisconnected);
+
+          // GATT server connection
+          bleServer = await bleDevice.gatt.connect();
+          writeLog("GATT Server connected. Exploring primary service...", "info");
+
+          // Service discovery
+          bleService = await bleServer.getPrimaryService(SERVICE_UUID);
+          writeLog("Motor control service discovered. Discovering characteristics...", "info");
+
+          // Characteristics discovery
+          charSpeed = await bleService.getCharacteristic(CHAR_SPEED_UUID);
+          charDir   = await bleService.getCharacteristic(CHAR_DIR_UUID);
+          charBrake = await bleService.getCharacteristic(CHAR_BRAKE_UUID);
+          
+          try {
+            charTelemetry = await bleService.getCharacteristic(CHAR_TELEMETRY_UUID);
+            // Setup alerts on Telemetry Notify Characteristic if it supports it
+            await charTelemetry.startNotifications();
+            charTelemetry.addEventListener("characteristicvaluechanged", handleTelemetryNotification);
+            writeLog("Telemetry notify feedback loop activated.", "success");
+          } catch (e) {
+            writeLog("Optional telemetry notification characteristic not found.", "info");
+          }
+
+          // Force device sync variables upon connecting
+          await initializeDeviceState();
+
+          // Connection success updates
+          statusDot.classList.add("connected");
+          statusLabel.textContent = "Connected";
+          txtDiagSignal.textContent = "Excellent";
+          
+          btnConnect.className = "btn-primary paired";
+          btnConnect.querySelector("span").textContent = "Disconnect Control";
+          
+          writeLog(`Pairing complete! Linked with ${bleDevice.name}.`, "success");
+          triggerHaptic([30, 20, 30]);
+
+        } catch (error) {
+          console.error(error);
+          writeLog(`Pairing failed: ${error.message || error}`, "warn");
+          onDeviceDisconnected();
+        }
+      }
+    }
+
+    // Handle connection drops gracefully (Safety-critical!)
+    function onDeviceDisconnected() {
+      statusDot.classList.remove("connected");
+      statusLabel.textContent = "Offline";
+      txtDiagSignal.textContent = "N/A";
+      
+      btnConnect.className = "btn-primary unpaired";
+      btnConnect.querySelector("span").textContent = "Connect Controller";
+      
+      // Safety reset speed
+      currentSpeed = 0;
+      isBrakeActive = true;
+      syncUI();
+
+      writeLog("Bluetooth pairing dropped. System locked for safety.", "warn");
+      triggerHaptic([100, 50, 100]);
+    }
+
+    // Force default state writes to BLE device upon connection
+    async function initializeDeviceState() {
+      try {
+        writeLog("Syncing device parameters...", "info");
+        // Force emergency brake ON initially
+        isBrakeActive = true;
+        currentSpeed = 0;
+        
+        await writeBLEValue(charBrake, 1);
+        await writeBLEValue(charSpeed, 0);
+        await writeBLEValue(charDir, currentDirection);
+        
+        syncUI();
+      } catch (err) {
+        writeLog("Failed to push starting setup to ESP32.", "warn");
+      }
+    }
+
+    // Write array helper for characteristics
+    async function writeBLEValue(characteristic, valInt) {
+      if (!characteristic) return;
+      const data = new Uint8Array([valInt]);
+      await characteristic.writeValueWithResponse(data);
+    }
+
+    // Slider Dragging Update Display only (avoid flood packets over BLE)
+    function onSpeedSliderChange(e) {
+      currentSpeed = parseInt(e.target.value);
+      
+      // Perform micro haptic click on slider change steps to feel responsive
+      if (currentSpeed % 25 === 0) {
+        triggerHaptic(8);
+      }
+      
+      // Quick local text sync without waiting for BLE latency
+      const percent = Math.round((currentSpeed / 255) * 100);
+      const strokeOffset = 628 - (percent / 100) * 628;
+      speedRing.style.strokeDashoffset = strokeOffset;
+      txtSpeedDisplay.innerHTML = `${percent}<span class="speed-unit">%</span>`;
+    }
+
+    // On slider release, send final value to ESP32
+    async function sendSpeedToDevice() {
+      if (isBrakeActive) return;
+      triggerHaptic(20);
+      
+      const percent = Math.round((currentSpeed / 255) * 100);
+      writeLog(`Sending Speed PWM: ${currentSpeed} (${percent}%)`, "info");
+      
+      try {
+        await writeBLEValue(charSpeed, currentSpeed);
+        syncUI();
+      } catch (e) {
+        writeLog(`Failed sending speed packet: ${e.message}`, "warn");
+      }
+    }
+
+    // Change Direction Selection
+    async function setDirection(dirVal) {
+      if (isBrakeActive || currentDirection === dirVal) return;
+      triggerHaptic(30);
+      
+      currentDirection = dirVal;
+      const dirText = currentDirection === 0 ? "Forward" : "Reverse";
+      writeLog(`Changing Direction to: ${dirText}`, "info");
+
+      try {
+        await writeBLEValue(charDir, currentDirection);
+        syncUI();
+      } catch (e) {
+        writeLog(`Failed sending direction packet: ${e.message}`, "warn");
+      }
+    }
+
+    // Toggle Emergency Active Brake (Critical Control!)
+    async function toggleBrake() {
+      // Toggle
+      isBrakeActive = !isBrakeActive;
+      
+      if (isBrakeActive) {
+        // High alert haptic vibration
+        triggerHaptic([60, 40, 60]);
+        // Instantly force speed variable to 0
+        currentSpeed = 0;
+        writeLog("EMERGENCY BRAKE TRIGGERED! Cutting speed.", "warn");
+      } else {
+        triggerHaptic(30);
+        writeLog("Releasing motor brake...", "info");
+      }
+
+      try {
+        // Send state first
+        await writeBLEValue(charBrake, isBrakeActive ? 1 : 0);
+        
+        // If braking, also write Speed 0 immediately
+        if (isBrakeActive) {
+          await writeBLEValue(charSpeed, 0);
+        }
+        
+        syncUI();
+      } catch (e) {
+        writeLog(`Failed sending brake command: ${e.message}`, "warn");
+        // Revert on fail
+        isBrakeActive = !isBrakeActive;
+        syncUI();
+      }
+    }
+
+    // Decode telemetry logs incoming from ESP32
+    function handleTelemetryNotification(event) {
+      const value = event.target.value;
+      // ESP32 sends telemetry packet bytes: [v_high, v_low, temp_c, uptime_seconds]
+      if (value.byteLength >= 4) {
+        const vHigh = value.getUint8(0);
+        const vLow = value.getUint8(1);
+        const voltage = ((vHigh << 8) | vLow) / 100; // Recovers float representation
+        const temp = value.getUint8(2);
+        const uptime = value.getUint8(3); // Simpler byte
+        
+        // Log telemetry packet in terminal in light purple
+        writeLog(`Telemetry: ${voltage}V | Driver: ${temp}°C`, "success");
+        
+        // Update Signal / voltage readings on page
+        txtDiagSignal.textContent = `${voltage} V`;
+      }
+    }
+  </script>
+</body>
+</html>
